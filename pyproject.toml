@@ -119,6 +119,7 @@ scipy = ">=1.9.3"
 jinja2 = ">=3.1.2"
 matplotlib = ">=3.6.1"
 pydot = ">=3.0.0"
+graphviz = ">=13"
 requests = ">=2.27.1"
 
 [tool.pixi.feature.doc.dependencies]
@@ -353,6 +354,9 @@ ignore = [
 "skrub/_clean_null_strings.py" = ["E501"]
 
 [tool.pytest.ini_options]
+# Keep IDE auto-discovery away from generated Sphinx Gallery scripts in doc/.
+testpaths = ["skrub"]
+norecursedirs = ["doc"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
