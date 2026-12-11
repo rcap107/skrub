@@ -43,3 +43,11 @@ Utilities
    guides/utilities/customizing_configuration.rst
    guides/utilities/deduplicate_categorical_data.rst
    guides/utilities/fetching_datasets.rst
+
+Working with AI agents
+----------------------
+
+.. toctree::
+   :maxdepth: 1
+
+   agent_skills.rst

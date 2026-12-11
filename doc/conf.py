@@ -93,6 +93,31 @@ for _subdir in ["guides", "modules", "reference"]:
 # Copy tutorials source files for sphinx-gallery
 shutil.copytree(_docs_src / "tutorials", "tutorials", dirs_exist_ok=True)
 
+# -- Stage Agent Skills for verbatim publishing ---------------------------
+#
+# skrub/_skills contains the Agent Skill files (SKILL.md + references/*.md)
+# that we serve as-is alongside the documentation. html_extra_path copies the
+# *contents* of a directory into the output root, so we first copy the skill
+# into a staging directory whose contents include a "skills/" folder. The
+# staged files then land at <site>/skills/skrub/SKILL.md. The staging directory
+# is gitignored; the copy is skipped when the skill has not been created yet.
+_SKILLS_SRC = Path("../skrub/_skills")
+# Recreate the staging directory even when the skill is missing, so that
+# html_extra_path does not emit a warning and stale files are not served.
+shutil.rmtree("_skills_extra", ignore_errors=True)
+Path("_skills_extra").mkdir()
+if _SKILLS_SRC.is_dir():
+    shutil.copytree(_SKILLS_SRC, "_skills_extra/skills")
+    # Bundle the skill folder as a tarball so it can be installed with a single
+    # curl | tar command (see skrub/_docs/agent_skills.rst).
+    if (_SKILLS_SRC / "skrub").is_dir():
+        shutil.make_archive(
+            "_skills_extra/skills/skrub",
+            "gztar",
+            root_dir="_skills_extra/skills",
+            base_dir="skrub",
+        )
+
 # -- General configuration ------------------------------------------------
 
 # If your documentation needs a minimal Sphinx version, state it here.
@@ -158,6 +183,44 @@ llms_txt_full_size_policy = "info_skip"
 _LLMS_TXT_EXTRA_LINKS = [
     ("Learning materials", "https://skrub-data.org/skrub-materials/"),
 ]
+
+# The Agent Skill is published verbatim under <site>/skills/ (see the staging
+# block near the top of this file). Its files are not Sphinx documents, so they
+# are listed in llms.txt by the build-finished hook below.
+_LLMS_TXT_BASE_URL_FALLBACK = "https://skrub-data.org/stable/"
+
+
+def _first_markdown_heading(path):
+    """Return the first "# " heading of a Markdown file, or its filename."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("# "):
+                    return line[2:].strip()
+    except OSError:
+        pass
+    return path.name
+
+
+def _agent_skill_links():
+    """List (title, relative path) for the published Agent Skill files.
+
+    Files are enumerated from the source directory so that new reference files
+    are picked up automatically.
+    """
+    skill_dir = _SKILLS_SRC / "skrub"
+    if not skill_dir.is_dir():
+        return []
+    files = []
+    skill_md = skill_dir / "SKILL.md"
+    if skill_md.is_file():
+        files.append(skill_md)
+    files.extend(sorted((skill_dir / "references").glob("*.md")))
+    return [
+        (_first_markdown_heading(f), f.relative_to(_SKILLS_SRC).as_posix())
+        for f in files
+    ]
+
 
 try:
     import sphinxext.opengraph  # noqa
@@ -240,6 +303,10 @@ language = "en"
 # directories to ignore when looking for source files.
 # This patterns also effect to html_static_path and html_extra_path
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+
+# The Agent Skill is copied verbatim into the output; its relative links are
+# not Sphinx documents, so skip them during linkcheck.
+linkcheck_ignore = [r"^skills/"]
 
 # The name of the Pygments (syntax highlighting) style to use.
 # pygments_style = "sphinx"
@@ -369,6 +436,10 @@ html_sidebars = {
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ["_static"]
+
+# Copy Agent Skill files verbatim into <site>/skills/. See the staging block
+# near the top of this file; _skills_extra contains a "skills/" directory.
+html_extra_path = ["_skills_extra"]
 
 html_css_files = [
     "css/custom.css",
@@ -803,20 +874,50 @@ def _append_llms_extra_links(app, exception):
     """Append non-Sphinx resources to the generated llms.txt.
 
     sphinx-llms-txt only lists documents from the toctree, so external sites
-    have to be added after it has written llms.txt.
+    and the verbatim Agent Skill files have to be added after it has written
+    llms.txt.
     """
     if exception is not None or app.builder.name not in ("html", "dirhtml"):
         return
     llms_path = Path(app.outdir) / getattr(app.config, "llms_txt_filename", "llms.txt")
-    if not llms_path.exists() or not _LLMS_TXT_EXTRA_LINKS:
+    if not llms_path.exists():
         return
 
-    section = "\n## External resources\n\n" + "".join(
-        f"- [{title}]({url})\n" for title, url in _LLMS_TXT_EXTRA_LINKS
-    )
+    sections = []
+    if _LLMS_TXT_EXTRA_LINKS:
+        sections.append(
+            "\n## External resources\n\n"
+            + "".join(f"- [{title}]({url})\n" for title, url in _LLMS_TXT_EXTRA_LINKS)
+        )
+
+    skill_links = _agent_skill_links()
+    if skill_links:
+        # The absolute links point at the deployed docs; derive the base URL
+        # from html_baseurl (set alongside sphinx_sitemap) when available.
+        base_url = (
+            getattr(app.config, "html_baseurl", "") or _LLMS_TXT_BASE_URL_FALLBACK
+        )
+        if not base_url.endswith("/"):
+            base_url += "/"
+        tarball_path = Path(app.outdir) / "skills" / "skrub.tar.gz"
+        tarball_link = (
+            f"- [Download the skill as a tarball]({base_url}skills/skrub.tar.gz)\n"
+            if tarball_path.is_file()
+            else ""
+        )
+        sections.append(
+            "\n## Agent skills\n\n"
+            + "".join(
+                f"- [{title}]({base_url}skills/{path})\n" for title, path in skill_links
+            )
+            + tarball_link
+        )
+
     text = llms_path.read_text(encoding="utf-8")
-    if section.strip() not in text:
-        llms_path.write_text(text.rstrip() + "\n" + section, encoding="utf-8")
+    for section in sections:
+        if section.strip() not in text:
+            text = text.rstrip() + "\n" + section
+    llms_path.write_text(text, encoding="utf-8")
 
 
 def setup(app):

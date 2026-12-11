@@ -11,6 +11,10 @@ Ongoing Development
 
 New Features
 ------------
+- skrub now publishes an Agent Skill with the documentation, to help coding
+  agents use skrub, along with a :doc:`docs page <agent_skills>` explaining
+  how to install it.
+  :pr:`XXXX` by :user:`Riccardo Cappuzzo <rcap107>`.
 
 Changes
 -------

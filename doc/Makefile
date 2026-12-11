@@ -76,5 +76,5 @@ markdown-noplot:
 
 clean:
 	rm -rf _build/ auto_examples/ auto_tutorials/ generated/ reference/generated/ data_ops.rst install.rst multi_column_operations.rst
-	rm -rf modules/ tutorials/ guides/
+	rm -rf modules/ tutorials/ guides/ _skills_extra/
 	rm -f reference/*.rst

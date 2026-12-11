@@ -58,6 +58,7 @@ skrub/datasets/data/*
 
 # Generated files for doc
 doc/_build
+doc/_skills_extra
 doc/auto_examples
 doc/auto_tutorials
 doc/generated
