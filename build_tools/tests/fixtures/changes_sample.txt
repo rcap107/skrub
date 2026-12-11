@@ -1,0 +1,78 @@
+.. _changes:
+
+===============
+Release history
+===============
+
+.. currentmodule:: skrub
+
+Ongoing Development
+===================
+
+New Features
+------------
+
+Changes
+-------
+- :class:`TableVectorizer` now warns when the input contains columns with a
+  ``"geometry"`` dtype.
+  :pr:`2374` by :user:`Oscar-man-shrestha <Oscar-man-shrestha>`.
+
+Bugfixes
+--------
+- :func:`choose_int` now samples every integer in the range uniformly during
+  randomized hyperparameter search when ``low`` is negative.
+  :pr:`2469` by :user:`Toma Stefan Ionescu <tomaionescu>`.
+- :class:`TableReport` no longer fails on pandas dataframes with ``float16``.
+  :pr:`2452` by :user:`Jeremy891102 <Jeremy891102>`.
+
+Deprecations
+------------
+
+0.12.0
+======
+
+New Features
+------------
+- :meth:`SkrubLearner.with_sklearn_interface` allows wrapping a SkrubLearner.
+  :pr:`2372` by :user:`Jérôme Dockès <jeromedockes>`.
+- :class:`DatetimeEncoder` has a new option `add_holidays`.
+  :pr:`2357` by :user:`Laurent Steff <lsioctl>`.
+
+Changes
+-------
+- Explicit ``None`` values are no longer treated as "leave unchanged".
+  :pr:`2366` by :user:`Jad Yehya <Jad-yehya>`.
+- Special keys have been renamed from ``_skrub_<name>`` to ``skrub.<name>``.
+  :pr:`2420` by :user:`Jérôme Dockès <jeromedockes>`.
+
+Bugfixes
+--------
+- :class:`DropSimilar` now checks input with
+  :class:`~skrub._check_input.CheckInputDataFrame`, so non-unique columns no
+  longer cause errors.
+  :pr:`2360` by :user:`Mann <m4nn2609-dot>`.
+- :class:`DatetimeEncoder` no longer raises `ValueError`.
+  :pr:`2334` by :user:`Laurent Steff <lsioctl>`.
+
+Deprecations
+------------
+- Removed the deprecated ``splitter`` parameter of :meth:`.skb.train_test_split
+  <DataOp.skb.train_test_split>`. Use ``split_func`` instead.
+  :pr:`2364` by :user:`Nour Cheour <Nour-Cheour>`.
+
+0.11.0
+===================
+
+New Features
+------------
+- Added :class:`CatEncoder`.
+  :pr:`2244` by :user:`Tomasz Kazimierczak <faithlesstomas>`.
+
+Release 0.10.1
+===================
+
+Bugfixes
+--------
+- :class:`DropSimilar` now works with Polars dataframes without PyArrow.
+  :pr:`2262` by :user:`Riccardo Cappuzzo <rcap107>`.
